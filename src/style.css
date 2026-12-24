@@ -6,16 +6,17 @@
   --ink: light-dark(#1f1d1a, #e6e2d8);
   --muted: light-dark(#4e4943, #aaa59a);
   --line: light-dark(#dcd6c9, #272b33);
-  --sand: light-dark(#cdc5b4, #3a3b36);
   --stone: light-dark(#7a7468, #848075);
   --accent: light-dark(#963522, #e57a61);
   --code-bg: light-dark(#ece8de, #181b21);
   --serif: 'Iowan Old Style', 'Palatino Linotype', Palatino, 'Book Antiqua', Georgia, serif;
   --sans: system-ui, -apple-system, 'Segoe UI', sans-serif;
   --mono: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
-  --measure: 38rem;
-  --col: 10rem; /* label column in the project and contact lists */
-  --rhythm: 3rem; /* space between sections */
+  --measure: 40rem;
+  --side: 12rem; /* section titles stand in this column, left of the text */
+  --col: 13rem; /* label column in the project and contact lists */
+  --rhythm: 7rem; /* space between sections */
+  --edge: 1.5rem; /* page margin */
   --gap: 2rem; /* space under a page heading */
   --indent: 1.4rem; /* quotes and lists */
   --radius: 3px;
@@ -42,14 +43,15 @@
 
 html {
   background: var(--bg);
+  transition: background-color 0.4s linear; /* in step with the scene */
   scroll-padding-top: 2rem;
   -webkit-text-size-adjust: 100%;
 }
 
 body {
   margin: 0 auto;
-  max-width: calc(var(--measure) + 3rem);
-  padding: 0 1.5rem;
+  max-width: calc(var(--side) + var(--measure) + 2 * var(--edge));
+  padding: 0 var(--edge);
   color: var(--ink);
   font: 1.1875rem/1.6 var(--serif);
   text-rendering: optimizeLegibility;
@@ -57,7 +59,7 @@ body {
 
 a {
   color: var(--ink);
-  text-decoration-color: var(--accent);
+  text-decoration-color: var(--stone);
   text-decoration-thickness: 1px;
   text-underline-offset: 0.2em;
 }
@@ -133,16 +135,6 @@ main > section > h2 {
   margin: 0 0 0.9rem;
 }
 
-main > section > h2::before {
-  content: '';
-  display: inline-block;
-  width: 0.45rem;
-  height: 0.45rem;
-  margin-right: 0.7rem;
-  border-radius: 50%;
-  background: var(--accent);
-  vertical-align: 0.08em;
-}
 
 .label {
   margin: 0;
@@ -177,7 +169,7 @@ main > section > h2::before {
 .top {
   display: flex;
   flex-wrap: wrap;
-  align-items: baseline;
+  align-items: center;
   justify-content: space-between;
   gap: 0.5rem 1.5rem;
   padding: 1.25rem 0;
@@ -188,6 +180,9 @@ main > section > h2::before {
 }
 
 .name {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
   font-size: 1.05rem;
 }
 
@@ -255,8 +250,8 @@ main > section > h2::before {
 .top nav a[aria-current] {
   color: var(--ink);
   text-decoration: underline;
-  text-decoration-color: var(--accent);
-  text-underline-offset: 0.6em;
+  text-decoration-color: var(--ink);
+  text-underline-offset: 0.5em;
 }
 
 .bottom {
@@ -277,8 +272,8 @@ main > section > h2::before {
 }
 
 .seal {
-  width: 1.4rem;
-  height: 1.4rem;
+  width: 1.6rem;
+  height: 1.6rem;
 }
 
 .seal-bg {
@@ -298,75 +293,69 @@ main > section {
   margin: var(--rhythm) 0;
 }
 
-.hero {
-  margin-top: 1.5rem;
+@media (min-width: 52rem) {
+  main > section[id] {
+    display: grid;
+    grid-template-columns: var(--side) minmax(0, 1fr);
+  }
+
+  main > section[id] > :not(h2) {
+    grid-column: 2;
+  }
+
+  main > section[id] > h2 {
+    grid-row: 1 / span 9;
+    line-height: calc(1.1875rem * 1.6); /* sits on the first line of the text */
+  }
+
+  /* Posts and the blog list keep to the text column. */
+  main > article,
+  main > .page-head,
+  main > .posts,
+  main > .pager {
+    margin-left: var(--side);
+  }
 }
 
 .page-head {
-  margin: 1.5rem 0 var(--gap);
+  margin: 3.5rem 0 var(--gap);
 }
 
-/* The sand garden fills the window behind the page and stays put while
-   the text scrolls over it. It is faint everywhere, and fainter still
-   behind the text column, so the words always come first. Its height uses
-   the largest window size (lvh) so phones do not re-size it as the address
-   bar slides away. */
-.garden {
+/* The first screen: the words sit in the sky, the garden lies below them. */
+.opening .hero {
+  min-height: calc(100vh - 5rem);
+  min-height: max(calc(100svh - 5rem), 41rem);
+  margin: 0;
+  padding-top: clamp(1.5rem, 9vh, 6rem);
+}
+
+.opening h1 {
+  margin: 0 0 1.1rem -0.04em;
+  font-size: clamp(2.9rem, 8.2vw, 6rem);
+  font-weight: 400;
+  line-height: 1;
+  letter-spacing: -0.035em;
+}
+
+.hero .lede {
+  margin-top: 1.1rem;
+}
+
+.scene {
   position: fixed;
   inset: 0 auto auto 0;
   z-index: -1;
   width: 100%;
   height: 100vh;
   height: 100lvh;
+  min-height: 46rem; /* on short windows the garden runs on below, clear of the words */
   pointer-events: none;
   opacity: 0;
-  transition: opacity 1.4s ease;
-  /* a crisp edge just outside the text column, not a long fade */
-  mask-image: linear-gradient(
-    to right,
-    #000 calc(50% - var(--measure) / 2 - 2rem),
-    rgb(0 0 0 / 0.5) calc(50% - var(--measure) / 2 - 1.5rem),
-    rgb(0 0 0 / 0.5) calc(50% + var(--measure) / 2 + 1.5rem),
-    #000 calc(50% + var(--measure) / 2 + 2rem)
-  );
+  transition: opacity 1.2s ease;
 }
 
-.garden.garden-ready {
-  opacity: 0.62;
-}
-
-.garden.garden-ready.garden-night {
-  opacity: 0.5;
-}
-
-/* With no margins beside the text, the whole scene sits under it. */
-@media (max-width: 60rem) {
-  .garden {
-    mask-image: none;
-  }
-
-  .garden.garden-ready {
-    opacity: 0.22;
-  }
-
-  .garden.garden-ready.garden-night {
-    opacity: 0.22;
-  }
-}
-
-.ripples {
-  flex: none;
-  width: 2.25rem;
-  height: 2.25rem;
-  fill: none;
-  stroke: var(--stone);
-  stroke-width: 1.1;
-  stroke-linecap: round;
-}
-
-.ripples circle {
-  fill: var(--accent);
-  stroke: none;
+.scene.ready {
+  opacity: 1;
 }
 
 /* Lists */
@@ -378,26 +367,22 @@ main > section {
   list-style: none;
 }
 
-.projects li,
-.posts li {
+.projects li + li,
+.posts li + li {
   border-top: 1px solid var(--line);
 }
 
-.projects li:last-child,
-.posts li:last-child {
-  border-bottom: 1px solid var(--line);
-}
-
-/* A list that ends the page lets the footer rule close it. */
-main > .posts:last-child li:last-child {
-  border-bottom: 0;
+/* The first row sits level with the section title beside it. */
+main > section .projects li:first-child a,
+main > section .posts li:first-child a {
+  padding-top: 0;
 }
 
 .projects a,
 .posts a {
   display: grid;
   gap: 0.1rem 1.5rem;
-  padding: 0.7rem 0;
+  padding: 1rem 0;
   text-decoration: none;
 }
 
@@ -412,11 +397,6 @@ main > .posts:last-child li:last-child {
   font-size: 0.92rem;
 }
 
-.project-name::after {
-  content: ' ↗';
-  color: var(--muted);
-}
-
 .project-desc,
 .post-desc {
   text-wrap: pretty;
@@ -425,15 +405,10 @@ main > .posts:last-child li:last-child {
   line-height: 1.5;
 }
 
-/* Icon and date line up with the title's first line at every width. */
-.posts a {
-  grid-template-columns: auto 1fr auto;
-  align-items: start;
-  padding: 0.95rem 0; /* room for the ripple mark above the title line */
-}
 
-.posts .ripples {
-  margin-top: calc((1.2rem * 1.3 - 2.25rem) / 2); /* centred on the title line */
+.posts a {
+  grid-template-columns: 1fr auto;
+  align-items: start;
 }
 
 .post-text {
@@ -478,7 +453,7 @@ main > .posts:last-child li:last-child {
   grid-template-columns: var(--col) 1fr;
   column-gap: 1.5rem;
   align-items: baseline;
-  padding: 0.5rem 0;
+  padding: 0.4rem 0;
 }
 
 .contact a {
@@ -636,7 +611,7 @@ main > .posts:last-child li:last-child {
 
 @media (max-width: 34rem) {
   :root {
-    --rhythm: 2.5rem;
+    --rhythm: 4.5rem;
   }
 
   body {
@@ -644,11 +619,24 @@ main > .posts:last-child li:last-child {
   }
 
   .top {
+    column-gap: 0.5rem;
     padding: 1rem 0;
   }
 
   .top nav {
-    gap: 1.1rem;
+    gap: 0.8rem;
+    font-size: 0.7rem;
+    letter-spacing: 0.05em;
+  }
+
+  .opening .hero {
+    padding-top: 5vh;
+  }
+
+  /* Only the seal fits beside the links. */
+  .name-text {
+    position: absolute;
+    clip-path: inset(50%);
   }
 
 
@@ -657,12 +645,11 @@ main > .posts:last-child li:last-child {
   }
 
   .posts a {
-    grid-template-columns: auto 1fr;
+    grid-template-columns: 1fr;
   }
 
   .posts time {
-    grid-column: 2;
-    margin-top: 0.6rem;
+    margin-top: 0.4rem;
     line-height: inherit;
   }
 
@@ -679,33 +666,4 @@ main > .posts:last-child li:last-child {
 
 .prose tbody tr:last-child td {
   border-bottom: 0;
-}
-
-/* Red is kept for the seal, hover and focus, so it keeps its weight. */
-main > section > h2::before {
-  content: none;
-}
-
-a {
-  text-decoration-color: var(--stone);
-}
-
-.top nav a[aria-current] {
-  text-decoration-color: var(--ink);
-  text-underline-offset: 0.5em;
-}
-
-.project-name::after {
-  content: none;
-}
-
-/* The seal closes the page, small, after the name. */
-.bottom .seal {
-  order: 1;
-  width: 1.1rem;
-  height: 1.1rem;
-}
-
-.bottom p:last-child {
-  order: 2;
 }

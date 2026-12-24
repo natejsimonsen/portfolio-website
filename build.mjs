@@ -8,7 +8,7 @@ import http from 'node:http';
 import path from 'node:path';
 import { buildSync } from 'esbuild';
 import { marked } from 'marked';
-import { favicon, ripples, seal } from './src/art.mjs';
+import { favicon, seal } from './src/art.mjs';
 
 const root = path.dirname(new URL(import.meta.url).pathname);
 const out = path.join(root, 'dist');
@@ -96,7 +96,7 @@ function loadPosts() {
   return posts.sort((a, b) => b.date.localeCompare(a.date) || a.title.localeCompare(b.title));
 }
 
-function page(site, { title, description, url, body, current, currentType = 'page' }) {
+function page(site, { title, description, url, body, current, currentType = 'page', opening = false }) {
   const fullTitle = title ? `${title} · ${site.name}` : `${site.name} · ${site.role}`;
   const nav = [
     ['About', '/#about'],
@@ -124,20 +124,19 @@ function page(site, { title, description, url, body, current, currentType = 'pag
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="alternate" type="application/atom+xml" title="${esc(site.name)}" href="/feed.xml">
 <link rel="stylesheet" href="/style.css?v=${stamp}">
-<script type="module" src="/garden3d.js?v=${stamp}"></script>
+<script type="module" src="/scene.js?v=${stamp}"></script>
 <script>try{var t=localStorage.getItem('theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
 </head>
-<body>
+<body${opening ? ' class="opening"' : ''}>
 <a class="skip" href="#main">Skip to content</a>
 <header class="top">
-<a class="name" href="/">${esc(site.name)}</a>
+<a class="name" href="/"${url === '/' ? ` aria-label="${esc(site.name)}"` : ''}>${seal}${url === '/' ? '' : `<span class="name-text">${esc(site.name)}</span>`}</a>
 <nav aria-label="Main">${nav}<button class="theme" type="button" hidden><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.25"/><path d="M8 1.75a6.25 6.25 0 0 1 0 12.5Z"/></svg></button></nav>
 </header>
 <main id="main">
 ${body}
 </main>
 <footer class="bottom">
-${seal}
 <p>${esc(site.name)} · ${new Date().getUTCFullYear()}</p>
 <p><a href="/feed.xml">Feed</a></p>
 </footer>
@@ -177,7 +176,6 @@ function postList(posts) {
     .map(
       (p) => `<li>
 <a href="/blog/${p.slug}/">
-${ripples(p.slug)}
 <span class="post-text">
 <span class="post-title">${esc(p.title)}${p.draft ? ' <span class="tag">Draft</span>' : ''}</span>
 <span class="post-desc">${esc(p.description)}</span>
@@ -203,8 +201,8 @@ function home(site, posts, about) {
     .join('');
   return `<section class="hero">
 <div>
-<p class="label">${esc(site.role)}</p>
 <h1>${esc(site.name)}</h1>
+<p class="label">${esc(site.role)}</p>
 <p class="lede">${esc(site.tagline)}</p>
 </div>
 </section>
@@ -300,12 +298,12 @@ function build() {
   fs.mkdirSync(out, { recursive: true });
   if (fs.existsSync(path.join(root, 'public'))) fs.cpSync(path.join(root, 'public'), out, { recursive: true });
   fs.copyFileSync(path.join(root, 'src/style.css'), path.join(out, 'style.css'));
-  // The 3D background and its library (three.js) are bundled into one file.
-  buildSync({ entryPoints: [path.join(root, 'src/garden3d.js')], bundle: true, minify: true, format: 'esm', target: 'es2020', outfile: path.join(out, 'garden3d.js'), logLevel: 'warning' });
+  // The 3D picture behind every page (see README).
+  buildSync({ entryPoints: [path.join(root, 'src/scene.js')], bundle: true, minify: true, format: 'esm', target: 'es2020', outfile: path.join(out, 'scene.js'), logLevel: 'warning' });
   write('favicon.svg', favicon);
   write('CNAME', `${new URL(site.url).hostname}\n`);
 
-  write('index.html', page(site, { description: site.tagline, url: '/', body: home(site, posts, about) }));
+  write('index.html', page(site, { description: site.tagline, url: '/', body: home(site, posts, about), opening: true }));
   write(
     'blog/index.html',
     page(site, {
@@ -335,6 +333,7 @@ function build() {
       title: 'Not found',
       description: 'This page does not exist.',
       url: '/404.html',
+      opening: true,
       body: `<section class="hero lost"><div><p class="label">404</p><h1>Nothing here</h1><p class="lede">This page does not exist. <a href="/">Go home</a>.</p></div></section>`,
     }),
   );
@@ -345,7 +344,7 @@ function build() {
 build();
 
 if (serve) {
-  const types = { '.html': 'text/html', '.css': 'text/css', '.svg': 'image/svg+xml', '.xml': 'application/xml', '.js': 'text/javascript', '.glb': 'model/gltf-binary', '.png': 'image/png', '.jpg': 'image/jpeg' };
+  const types = { '.html': 'text/html', '.css': 'text/css', '.svg': 'image/svg+xml', '.xml': 'application/xml', '.js': 'text/javascript', '.webp': 'image/webp', '.bin': 'application/octet-stream', '.png': 'image/png', '.jpg': 'image/jpeg' };
   for (const dir of ['posts', 'content', 'src', 'public']) {
     if (!fs.existsSync(path.join(root, dir))) continue;
     let timer;

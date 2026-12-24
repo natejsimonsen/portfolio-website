@@ -26,13 +26,22 @@ Put images in `public/img/` and link them as `/img/name.png`.
 - `content/site.json`: name, tagline, projects, contact links.
 - `content/about.md`: the About section.
 - `src/style.css`: colors and type. Light and dark follow the system setting; the header toggle overrides it.
-- `src/garden3d.js`: the 3D background (three.js): a raked-sand garden that fills the window, shown faintly behind the text, with a small gardener who plants trees. Trees are saved in the visitor's browser per page.
-- `src/art.mjs`: the small SVG marks (post ripples, the seal).
+- `src/scene.js`: the 3D picture behind every page (plain WebGL). Mist, how soft it goes behind text, the sun or moon, and camera movement are set here.
+- `tools/garden.py`: the Blender scene behind it: stones, raked sand, light and cameras.
+- `src/art.mjs`: the red seal.
 
 ## Run it
 
 `npm install`, then `npm run dev` for a preview at http://localhost:4321 that rebuilds on save.
 
+## Change the 3D scene
+
+The garden is modelled and lit in Blender, then saved as pictures and a small shape file in `public/scene`. The page projects the pictures onto the shapes, so it looks like a full render but moves with real depth. A visitor downloads about 240-490 KB, and only for the theme in use.
+
+1. Download these models from Poly Haven as 4K `.blend` files, each in a folder of its own name: `boulder_01`, `rock_07`, `namaqualand_boulder_03`, `namaqualand_boulder_04`, `namaqualand_boulder_05`.
+2. Edit `tools/garden.py`.
+3. Run `tools/render.sh <models folder> <work folder>` (about 5 minutes on an M4 Pro). Add `0.5 48` for a quick draft.
+
 ## Credits
 
-The 3D models in `public/models` are from [Poly Haven](https://polyhaven.com), released under CC0 (public domain): Rock Moss Set 01 (the garden stones) and Jacaranda Tree. They were shrunk with gltf-transform (fewer triangles, smaller compressed textures). The tree needed two extra steps, kept in `tools/`: `alpha.mjs` merges its leaf cut-out mask into the leaf texture, and `tree.mjs` thins the foliage by keeping a fraction of whole leaves.
+The stones are scans from [Poly Haven](https://polyhaven.com), released under CC0 (public domain).
