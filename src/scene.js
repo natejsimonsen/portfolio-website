@@ -30,6 +30,7 @@ uniform vec2 screen;
 uniform vec4 column;         // text column: left, right, top, and top softness (pixels, from the top left)
 uniform vec2 melt;           // how gradually the veil clears on the left and right
 uniform float thick;         // how much the veil hides
+uniform float calm;          // how much is hidden everywhere, on pages made for reading
 float hash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
 float soft(vec2 p) {
   vec2 i = floor(p), f = fract(p);
@@ -52,6 +53,7 @@ float veil() {
   float s = column.w;
   return smoothstep(column.x - melt.x, column.x, p.x) * (1. - smoothstep(column.y, column.y + melt.y, p.x)) * smoothstep(column.z - s, column.z + s, p.y);
 }
+float hidden(float v) { return mix(calm, thick, v); }
 vec3 speck() { return vec3((hash(gl_FragCoord.xy) - .5) / 255.); }
 `;
 
@@ -71,10 +73,10 @@ void main() {
   vec2 uv = p.xy / p.w * .5 + .5;
   uv.y = 1. - uv.y;
   float v = veil();
-  float blur = v * 4.;        // reads a smaller, softer copy of the picture
+  float blur = mix(calm, 1., v) * 4.;        // reads a smaller, softer copy of the picture
   vec4 c = mix(texture2D(now, uv, blur), texture2D(before, uv, blur), fade);
   c.rgb = mix(c.rgb, page() * c.a, mist(at));
-  c.rgb = mix(page() * c.a, c.rgb, ground() * (1. - v * thick));
+  c.rgb = mix(page() * c.a, c.rgb, ground() * (1. - hidden(v)));
   gl_FragColor = vec4(c.rgb + speck() * c.a, c.a);
 }`;
 
@@ -89,10 +91,11 @@ uniform float skyline, glow;
 void main() {
   float v = veil();
   float off = distance(gl_FragCoord.xy, disc.xy) - disc.z;
-  float round = smoothstep(.5 + v * disc.z * .3, -.5 - v * disc.z * .3, off);
+  float haze = mix(calm, 1., v) * disc.z * .3;
+  float round = smoothstep(.5 + haze, -.5 - haze, off);
   float up = smoothstep(-.9, 1.1, (gl_FragCoord.y - skyline) / disc.z);   // sinks into the mist
   float halo = exp(-max(off, 0.) / disc.z * 2.2) * glow * up;
-  vec3 c = mix(page(), mix(disc0, disc1, fade), max(round * up, halo) * (1. - v * thick));
+  vec3 c = mix(page(), mix(disc0, disc1, fade), max(round * up, halo) * (1. - hidden(v)));
   gl_FragColor = vec4(c + speck(), 1.);
 }`;
 
@@ -220,7 +223,7 @@ async function scene() {
     // height is cropped more from the bottom, so the words keep their sky.
     const spareX = w * MARGIN - wide;
     const spareY = h * MARGIN - half;
-    const sway = 1 - ease.read * 0.5; // calmer while reading
+    const sway = hero ? 1 - ease.read * 0.5 : 0; // calmer while reading, still on writing pages
     const eye = [v.at[0] + ease.x * 0.32 * sway, v.at[1] + ease.y * 0.12 * sway + ease.read * 0.2, v.at[2] - ease.read * 0.6 - ease.deep * 0.9];
     let slide = frame === 'wide' ? spareX * 0.8 : 0;
     if (frame === 'wide' && !text.narrow) {
@@ -259,8 +262,9 @@ async function scene() {
       const dense = canvas.width / canvas.clientWidth;
       const { narrow } = text;
       gl.uniform4f(places.column, narrow ? -1e4 : text.left * dense, narrow ? 1e5 : text.right * dense, (text.top - scrollY) * dense, 72 * dense);
-      gl.uniform2f(places.melt, Math.max(1, text.left * 0.9) * dense, 44 * dense);
-      gl.uniform1f(places.thick, a.veil + (b.veil - a.veil) * fade + (narrow ? 0.08 : 0));
+      gl.uniform2f(places.melt, Math.max(1, text.left * 0.9) * dense, (hero ? 44 : 220) * dense);
+      gl.uniform1f(places.thick, hero ? a.veil + (b.veil - a.veil) * fade + (narrow ? 0.08 : 0) : 0.97);
+      gl.uniform1f(places.calm, hero ? 0 : 0.9); // writing pages: a faint trace in the margins, next to nothing behind the text
     };
     const points = (b, kind, normal) => {
       gl.bindBuffer(gl.ARRAY_BUFFER, b);
